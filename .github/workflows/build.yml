@@ -1,0 +1,49 @@
+# Builds cc-hw on Arch Linux, lints it and runs the unit tests.
+# The tests with real processes (make e2e) need a systemd user session and run on a developer's computer.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (Arch Linux x86_64)
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git rust
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-arch-${{ hashFiles('Cargo.lock') }}
+
+      - name: Build
+        run: make build
+
+      - name: Lint
+        run: |
+          # Arch has the newest toolchain: a new format rule is a warning, not a failure.
+          cargo fmt --all --check || echo "::warning::cargo fmt would change files"
+          cargo clippy --workspace --all-targets --release --locked
+
+      - name: Test
+        run: make test
+
+      - name: Completions are up to date
+        run: |
+          make completions
+          git config --global --add safe.directory "$PWD"
+          git diff --exit-code completions

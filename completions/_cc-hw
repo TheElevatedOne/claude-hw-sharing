@@ -1,0 +1,411 @@
+#compdef cc-hw
+
+autoload -U is-at-least
+
+_cc-hw() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" : \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_cc-hw_commands" \
+"*::: :->cc-hw" \
+&& ret=0
+    case $state in
+    (cc-hw)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:cc-hw-command-$line[1]:"
+        case $line[1] in
+            (status)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(wait)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(quiet)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':minutes:_default' \
+'*::what -- What is measured:_default' \
+&& ret=0
+;;
+(claim)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':kind -- build, test, game, gpu or emulator (also for virtual machines):_default' \
+':minutes:_default' \
+'*::what -- What runs; a last word such as 8G is the RAM it takes:_default' \
+&& ret=0
+;;
+(more)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':gb -- GB of RAM all jobs together may take, e.g. 20 or 20G:_default' \
+':minutes:_default' \
+'*::why:_default' \
+&& ret=0
+;;
+(done)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+'::what:(ram)' \
+&& ret=0
+;;
+(hook)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+'::seconds -- Seconds a job may wait in the hook when room is expected by then:_default' \
+&& ret=0
+;;
+(install)
+_arguments "${_arguments_options[@]}" : \
+'--from=[Take the plugin from this checkout and not from GitHub]:DIR:_files' \
+'--dry-run[Only show what would change]' \
+'-y[Do not ask before changing]' \
+'--yes[Do not ask before changing]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(uninstall)
+_arguments "${_arguments_options[@]}" : \
+'--dry-run[Only show what would change]' \
+'-y[Do not ask before changing]' \
+'--yes[Do not ask before changing]' \
+'--keep-data[Keep the config and the learned numbers]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(doctor)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(import)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':file:_files' \
+&& ret=0
+;;
+(classify)
+_arguments "${_arguments_options[@]}" : \
+'--cwd=[The directory the command would run in]:DIR:_files' \
+'-h[Print help]' \
+'--help[Print help]' \
+':command:_default' \
+&& ret=0
+;;
+(completions)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':shell:(bash elvish fish powershell zsh)' \
+&& ret=0
+;;
+(follow)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':id:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_cc-hw__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:cc-hw-help-command-$line[1]:"
+        case $line[1] in
+            (status)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(wait)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(quiet)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(claim)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(more)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(done)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(hook)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(install)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(uninstall)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(doctor)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(import)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(classify)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(completions)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(follow)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_cc-hw_commands] )) ||
+_cc-hw_commands() {
+    local commands; commands=(
+'status:Free RAM, load, GPU, what is booked, which session runs what, who waits' \
+'wait:Block until the job that was refused can start (run it in background)' \
+'quiet:Nobody else starts jobs meanwhile, e.g. to measure frame times (at most 20 minutes)' \
+'claim:Announce a job the hook cannot see' \
+'more:More RAM for jobs than the cap, for a session that runs alone; the user is asked first' \
+'done:Give up quiet, claims and the place in the queue; \`done ram\` gives back the extra RAM' \
+'hook:The hook of Claude Code\: reads the hook input on stdin' \
+'install:Set up the RAM cap, the config and the Claude Code plugin; shows what it changes first' \
+'uninstall:Remove everything \`install\` set up' \
+'doctor:Check cgroups, GPU counters, hooks and versions' \
+'import:Take over the learned numbers of the \`hw\` script from its history.json' \
+'classify:Show what the hook makes of a command' \
+'completions:Print the completion script of a shell' \
+'follow:Stays with one job until it is over (started by the hook)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'cc-hw commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__claim_commands] )) ||
+_cc-hw__subcmd__claim_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw claim commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__classify_commands] )) ||
+_cc-hw__subcmd__classify_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw classify commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__completions_commands] )) ||
+_cc-hw__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw completions commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__doctor_commands] )) ||
+_cc-hw__subcmd__doctor_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw doctor commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__done_commands] )) ||
+_cc-hw__subcmd__done_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw done commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__follow_commands] )) ||
+_cc-hw__subcmd__follow_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw follow commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help_commands] )) ||
+_cc-hw__subcmd__help_commands() {
+    local commands; commands=(
+'status:Free RAM, load, GPU, what is booked, which session runs what, who waits' \
+'wait:Block until the job that was refused can start (run it in background)' \
+'quiet:Nobody else starts jobs meanwhile, e.g. to measure frame times (at most 20 minutes)' \
+'claim:Announce a job the hook cannot see' \
+'more:More RAM for jobs than the cap, for a session that runs alone; the user is asked first' \
+'done:Give up quiet, claims and the place in the queue; \`done ram\` gives back the extra RAM' \
+'hook:The hook of Claude Code\: reads the hook input on stdin' \
+'install:Set up the RAM cap, the config and the Claude Code plugin; shows what it changes first' \
+'uninstall:Remove everything \`install\` set up' \
+'doctor:Check cgroups, GPU counters, hooks and versions' \
+'import:Take over the learned numbers of the \`hw\` script from its history.json' \
+'classify:Show what the hook makes of a command' \
+'completions:Print the completion script of a shell' \
+'follow:Stays with one job until it is over (started by the hook)' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'cc-hw help commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__claim_commands] )) ||
+_cc-hw__subcmd__help__subcmd__claim_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help claim commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__classify_commands] )) ||
+_cc-hw__subcmd__help__subcmd__classify_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help classify commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__completions_commands] )) ||
+_cc-hw__subcmd__help__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help completions commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__doctor_commands] )) ||
+_cc-hw__subcmd__help__subcmd__doctor_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help doctor commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__done_commands] )) ||
+_cc-hw__subcmd__help__subcmd__done_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help done commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__follow_commands] )) ||
+_cc-hw__subcmd__help__subcmd__follow_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help follow commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__help_commands] )) ||
+_cc-hw__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help help commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__hook_commands] )) ||
+_cc-hw__subcmd__help__subcmd__hook_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help hook commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__import_commands] )) ||
+_cc-hw__subcmd__help__subcmd__import_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help import commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__install_commands] )) ||
+_cc-hw__subcmd__help__subcmd__install_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help install commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__more_commands] )) ||
+_cc-hw__subcmd__help__subcmd__more_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help more commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__quiet_commands] )) ||
+_cc-hw__subcmd__help__subcmd__quiet_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help quiet commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__status_commands] )) ||
+_cc-hw__subcmd__help__subcmd__status_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help status commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__uninstall_commands] )) ||
+_cc-hw__subcmd__help__subcmd__uninstall_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help uninstall commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__help__subcmd__wait_commands] )) ||
+_cc-hw__subcmd__help__subcmd__wait_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw help wait commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__hook_commands] )) ||
+_cc-hw__subcmd__hook_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw hook commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__import_commands] )) ||
+_cc-hw__subcmd__import_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw import commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__install_commands] )) ||
+_cc-hw__subcmd__install_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw install commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__more_commands] )) ||
+_cc-hw__subcmd__more_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw more commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__quiet_commands] )) ||
+_cc-hw__subcmd__quiet_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw quiet commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__status_commands] )) ||
+_cc-hw__subcmd__status_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw status commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__uninstall_commands] )) ||
+_cc-hw__subcmd__uninstall_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw uninstall commands' commands "$@"
+}
+(( $+functions[_cc-hw__subcmd__wait_commands] )) ||
+_cc-hw__subcmd__wait_commands() {
+    local commands; commands=()
+    _describe -t commands 'cc-hw wait commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_cc-hw" ]; then
+    _cc-hw "$@"
+else
+    compdef _cc-hw cc-hw
+fi
