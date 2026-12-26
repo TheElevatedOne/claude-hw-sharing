@@ -311,7 +311,7 @@ mod tests {
     }
 
     fn clean(rt: Rt) {
-        std::fs::remove_dir_all(rt.paths.run.parent().unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(rt.paths.run.parent().unwrap());
     }
 
     #[test]
