@@ -67,6 +67,18 @@ pub fn ago(seconds: f64) -> String {
     if seconds >= 90.0 { format!("{:.0} min", seconds / 60.0) } else { format!("{seconds:.0} s") }
 }
 
+/// The time of day of a moment, as `14:05`, in the time zone of the computer.
+pub fn clock(seconds: f64) -> String {
+    let time = seconds as libc::time_t;
+    // SAFETY: localtime_r writes into `parts` and reads nothing else of ours.
+    let parts = unsafe {
+        let mut parts: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&time, &mut parts);
+        parts
+    };
+    format!("{:02}:{:02}", parts.tm_hour, parts.tm_min)
+}
+
 /// Seconds since 1970.
 pub fn now() -> f64 {
     std::time::SystemTime::now()

@@ -7,12 +7,18 @@
 
 pub mod classify;
 pub mod config;
+pub mod decide;
 pub mod doctor;
 pub mod gpu;
+pub mod history;
 pub mod hook;
 pub mod machine;
+pub mod measure;
 pub mod paths;
+pub mod sessions;
 pub mod shell;
+pub mod state;
+pub mod text;
 pub mod util;
 
 use serde::{Deserialize, Serialize};
@@ -28,6 +34,12 @@ pub enum Kind {
     Gpu,
     Emulator,
     Quiet,
+}
+
+impl Default for Kind {
+    fn default() -> Kind {
+        Kind::Build
+    }
 }
 
 impl Kind {
