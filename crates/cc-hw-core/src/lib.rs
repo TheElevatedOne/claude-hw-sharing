@@ -6,6 +6,7 @@
 //! fit; what does not fit waits.
 
 pub mod classify;
+pub mod commands;
 pub mod config;
 pub mod decide;
 pub mod doctor;
@@ -15,9 +16,13 @@ pub mod hook;
 pub mod machine;
 pub mod measure;
 pub mod paths;
+pub mod post;
+pub mod proc;
+pub mod runtime;
 pub mod sessions;
 pub mod shell;
 pub mod state;
+pub mod systemd;
 pub mod text;
 pub mod util;
 

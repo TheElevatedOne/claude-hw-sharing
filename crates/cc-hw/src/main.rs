@@ -117,6 +117,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Command::Doctor => doctor(),
+        Command::Status => report(cc_hw_core::commands::status(&rt())),
         Command::Classify { command, cwd } => classify(&command, cwd),
         // The hook never stands in the way of a session, whatever happens.
         Command::Hook { .. } => ExitCode::SUCCESS,
@@ -173,4 +174,22 @@ fn classify(command: &str, cwd: Option<PathBuf>) -> ExitCode {
         println!("{}\t{}\t{}\t{}", job.kind.name(), job.key, job.label, job.outside.as_deref().unwrap_or("-"));
     }
     ExitCode::SUCCESS
+}
+
+fn rt() -> cc_hw_core::runtime::Rt {
+    cc_hw_core::runtime::Rt::new(cc_hw_core::paths::Paths::new())
+}
+
+/// Prints what a command has to say; an error goes to stderr and fails the command.
+fn report(result: anyhow::Result<String>) -> ExitCode {
+    match result {
+        Ok(text) => {
+            println!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("cc-hw: {err:#}");
+            ExitCode::FAILURE
+        }
+    }
 }

@@ -76,6 +76,7 @@ pub fn cards(sys: &Path) -> Vec<Card> {
 }
 
 /// What programs have used of the card at one moment.
+#[derive(Clone)]
 pub struct Reading {
     pub at: Instant,
     clients: HashMap<u64, drm::Counter>,

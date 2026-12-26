@@ -101,5 +101,24 @@ pub fn run(paths: &Paths) -> Vec<Check> {
     for problem in problems {
         out.push(check(Level::Warn, format!("config: {problem}")));
     }
+
+    let version = std::process::Command::new("claude").arg("--version").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
+    match version {
+        Ok(output) if output.status.success() => out.push(check(Level::Ok, format!("Claude Code {}", String::from_utf8_lossy(&output.stdout).trim()))),
+        _ => out.push(check(Level::Warn, "Claude Code: `claude` is not on the PATH")),
+    }
+    // The list of sessions is not documented by Claude Code: say when it is not as expected.
+    let list = paths.claude.join("sessions");
+    let files = std::fs::read_dir(&list).map(|dir| dir.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")).count()).unwrap_or(0);
+    let live = crate::sessions::live(&paths.claude);
+    if !live.is_empty() {
+        let own = live.values().filter(|s| live.values().filter(|o| o.cg == s.cg).count() == 1).count();
+        let shared = if own == live.len() { String::new() } else { format!("; {} share a cgroup with another one, what they run without a booking cannot be told apart", live.len() - own) };
+        out.push(check(Level::Ok, format!("sessions: {} live{shared}", live.len())));
+    } else if files > 0 {
+        out.push(check(Level::Warn, format!("sessions: {} has {files} files, but none is a live session as cc-hw knows them; this version of Claude Code may keep its list differently", list.display())));
+    } else {
+        out.push(check(Level::Info, format!("sessions: none live ({})", list.display())));
+    }
     out
 }
