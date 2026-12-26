@@ -120,5 +120,22 @@ pub fn run(paths: &Paths) -> Vec<Check> {
     } else {
         out.push(check(Level::Info, format!("sessions: none live ({})", list.display())));
     }
+
+    use crate::install::{PLUGIN, on_path, other_booking_hooks, registered};
+    let known = registered();
+    if known.installed && known.enabled {
+        out.push(check(Level::Ok, format!("plugin {PLUGIN} {} is installed and enabled", known.version)));
+    } else if known.installed {
+        out.push(check(Level::Warn, format!("plugin {PLUGIN} is installed but disabled: no session books its jobs (`claude plugin enable {PLUGIN}`)")));
+    } else if known.asked {
+        out.push(check(Level::Info, format!("plugin {PLUGIN} is not installed: no session books its jobs (`cc-hw install`)")));
+    }
+    for command in other_booking_hooks(&paths.claude) {
+        let level = if known.installed && known.enabled { Level::Fail } else { Level::Warn };
+        out.push(check(level, format!("another hook books jobs: `{command}` in {}; with the plugin as well, every job is booked twice", paths.claude.join("settings.json").display())));
+    }
+    if !on_path() {
+        out.push(check(Level::Warn, "`cc-hw` is not on the PATH: the hooks of the plugin do nothing"));
+    }
     out
 }

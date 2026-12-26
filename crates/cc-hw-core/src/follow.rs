@@ -244,7 +244,15 @@ pub fn run(rt: &Rt, id: &str, want: &str) -> anyhow::Result<()> {
         // Games get more of the CPU than builds when both want it.
         let weight = rt.cgroups.cpu.then_some(if job.kind.flexible() { 30 } else { 100 });
         match systemd::start_scope(&rt.paths.slice, &scope, shell, &format!("{}: {}", job.name, job.what), weight) {
-            Ok(()) => cg = Some(slice.join(&scope)),
+            Ok(()) => {
+                cg = Some(slice.join(&scope));
+                // A slice without its unit file, or after a restart of the computer, has no cap yet.
+                if rt.cap_now().is_none() {
+                    if let Err(err) = systemd::set_cap(&rt.paths.slice, rt.limits.jobs_gb) {
+                        log(&rt.paths, &format!("the RAM cap was not set: {err}"));
+                    }
+                }
+            }
             Err(err) if proc::started(shell).is_some() => log(&rt.paths, &format!("no scope for {}: {err}", job.what)),
             Err(_) => {}
         }

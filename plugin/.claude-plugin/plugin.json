@@ -1,0 +1,12 @@
+{
+  "name": "cc-hw",
+  "version": "0.1.0",
+  "description": "Claude Code sessions share the RAM, CPU threads and GPU of one computer: builds, tests, games, emulators and GPU jobs are booked, run side by side while they fit, and wait their turn when they do not. Needs the cc-hw program on the PATH (Linux).",
+  "author": {
+    "name": "TheElevatedOne"
+  },
+  "homepage": "https://github.com/TheElevatedOne/claude-hw-sharing",
+  "repository": "https://github.com/TheElevatedOne/claude-hw-sharing",
+  "license": "GPL-3.0-or-later",
+  "keywords": ["hardware", "sessions", "builds", "gpu", "cgroups", "linux"]
+}

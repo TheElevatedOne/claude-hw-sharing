@@ -151,10 +151,24 @@ fn main() -> ExitCode {
         Command::Classify { command, cwd } => classify(&command, cwd),
         // The hook never stands in the way of a session, whatever happens.
         Command::Hook { .. } => ExitCode::SUCCESS,
-        _ => {
-            eprintln!("cc-hw: this command is not built yet");
-            ExitCode::from(2)
+        Command::Install { dry_run, yes, from } => {
+            let paths = cc_hw_core::paths::Paths::new();
+            carry_out("install", cc_hw_core::install::install(&paths, from.as_deref()), dry_run, yes)
         }
+        Command::Uninstall { dry_run, yes, keep_data } => {
+            let paths = cc_hw_core::paths::Paths::new();
+            carry_out("uninstall", cc_hw_core::install::uninstall(&paths, keep_data), dry_run, yes)
+        }
+        Command::Import { file } => match cc_hw_core::install::import(&cc_hw_core::paths::Paths::new(), &file) {
+            Ok((taken, known, broken)) => {
+                println!("{taken} jobs taken over, {known} that cc-hw already knew left as they are, {broken} not readable. {} was not changed.", file.display());
+                ExitCode::SUCCESS
+            }
+            Err(err) => {
+                eprintln!("cc-hw: {}: {err:#}", file.display());
+                ExitCode::FAILURE
+            }
+        },
     }
 }
 
@@ -245,4 +259,46 @@ fn outcome(result: anyhow::Result<commands::Outcome>) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Shows what `install` or `uninstall` would change, asks, and changes it.
+fn carry_out(name: &str, plan: cc_hw_core::install::Plan, dry_run: bool, yes: bool) -> ExitCode {
+    use std::io::{BufRead, IsTerminal, Write};
+    if let Some(why) = &plan.refused {
+        eprintln!("cc-hw: {why}");
+        return ExitCode::FAILURE;
+    }
+    if plan.steps.is_empty() {
+        println!("Nothing to change.");
+    } else {
+        println!("cc-hw {name} {}:", if dry_run { "would do this" } else { "does this" });
+        for step in &plan.steps {
+            println!("  {}", step.what);
+        }
+    }
+    for note in &plan.notes {
+        println!("Note: {note}");
+    }
+    if dry_run || plan.steps.is_empty() {
+        return ExitCode::SUCCESS;
+    }
+    if !yes {
+        if !std::io::stdin().is_terminal() {
+            eprintln!("cc-hw: nothing was changed. Run it again with --yes to do the above.");
+            return ExitCode::from(2);
+        }
+        print!("Go on? [y/N] ");
+        let _ = std::io::stdout().flush();
+        let mut line = String::new();
+        let _ = std::io::stdin().lock().read_line(&mut line);
+        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
+            println!("Nothing was changed.");
+            return ExitCode::from(2);
+        }
+    }
+    let (lines, ok) = plan.run();
+    for line in lines {
+        println!("{line}");
+    }
+    if ok { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }

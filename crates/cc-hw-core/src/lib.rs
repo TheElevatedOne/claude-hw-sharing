@@ -14,6 +14,7 @@ pub mod follow;
 pub mod gpu;
 pub mod history;
 pub mod hook;
+pub mod install;
 pub mod machine;
 pub mod measure;
 pub mod paths;

@@ -133,6 +133,7 @@ _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
 '--help[Print help]' \
 ':id:_default' \
+':want:_default' \
 && ret=0
 ;;
 (help)

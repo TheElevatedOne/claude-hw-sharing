@@ -369,6 +369,8 @@ fn turn() {
     sleep(0.4);
     let (b, text) = w.call("B", "make -s # turn", 40);
     assert!(b.is_none(), "refused, A usually takes 5 min");
+    let (said, ok) = w.run("B", &["uninstall", "--dry-run"]);
+    assert!(!ok && said.contains("1 jobs still run (make -s)"), "nothing is taken away below a running job: {said}");
     assert!(text.contains("Run `cc-hw wait` with run_in_background"), "{text}");
     let (said, ok) = w.run("B", &["wait"]);
     assert!(ok && !alive(a.unwrap()) && said.starts_with("HW: your turn, start it within 3 minutes: make -s"), "`wait` ended after A: {said}");

@@ -1,0 +1,29 @@
+{
+  "description": "Books RAM, CPU threads and GPU for the builds, tests, games, emulators and GPU jobs a session starts with Bash or Monitor, and refuses one with `HW BUSY` when there is no room. Reads the `HW?` and `HW:` messages sessions send each other about jobs, and the user's answer to a request for more RAM. Does nothing when the cc-hw program is not installed.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v cc-hw >/dev/null 2>&1 || exit 0; exec cc-hw hook 60",
+            "timeout": 90
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "SendMessage|AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v cc-hw >/dev/null 2>&1 || exit 0; exec cc-hw hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

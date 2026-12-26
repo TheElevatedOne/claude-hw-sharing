@@ -1,0 +1,17 @@
+{
+  "name": "claude-hw-sharing",
+  "owner": {
+    "name": "TheElevatedOne"
+  },
+  "metadata": {
+    "description": "cc-hw: Claude Code sessions share the RAM, CPU threads and GPU of one computer"
+  },
+  "plugins": [
+    {
+      "name": "cc-hw",
+      "source": "./plugin",
+      "description": "Books RAM, CPU threads and GPU for the jobs of all Claude Code sessions on one computer. Needs the cc-hw program on the PATH (Linux).",
+      "category": "productivity"
+    }
+  ]
+}
