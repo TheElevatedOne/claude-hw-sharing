@@ -109,6 +109,7 @@ fn main() -> ExitCode {
             clap_complete::generate(shell, &mut Cli::command(), "cc-hw", &mut std::io::stdout());
             ExitCode::SUCCESS
         }
+        Command::Doctor => doctor(),
         // The hook never stands in the way of a session, whatever happens.
         Command::Hook { .. } => ExitCode::SUCCESS,
         _ => {
@@ -116,4 +117,21 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+fn doctor() -> ExitCode {
+    use cc_hw_core::doctor::Level;
+    println!("cc-hw {}", env!("CARGO_PKG_VERSION"));
+    let mut failed = false;
+    for check in cc_hw_core::doctor::run(&cc_hw_core::paths::Paths::new()) {
+        let mark = match check.level {
+            Level::Ok => "ok  ",
+            Level::Warn => "warn",
+            Level::Fail => "FAIL",
+            Level::Info => "    ",
+        };
+        failed |= check.level == Level::Fail;
+        println!("{mark}  {}", check.text);
+    }
+    if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }

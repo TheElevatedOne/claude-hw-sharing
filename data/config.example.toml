@@ -1,0 +1,51 @@
+# cc-hw: limits for sharing this computer between Claude Code sessions.
+# Copy to ~/.config/cc-hw/config.toml (or $XDG_CONFIG_HOME/cc-hw/config.toml).
+#
+# Every line is optional. Without a file, or without a line, the value is derived from the
+# computer; `cc-hw doctor` shows the values in use. The examples below are what a computer
+# with 16 CPU threads and 32 GB of RAM gets by itself.
+
+# GB of RAM all jobs together may take. Default: 45% of the RAM.
+# After changing it run `cc-hw install` again, which writes the cap into the systemd slice.
+#jobs_gb = 14
+
+# GB of RAM that stay free for the desktop. Default: 10% of the RAM, at least 2.
+#reserve_gb = 3
+
+# GB of RAM that stay free when the user allowed more than jobs_gb (`cc-hw more`). Default: reserve_gb + 1.
+#more_keeps_gb = 4
+
+# CPU threads the builds and tests of one session get at least; with less they wait.
+# Default: a quarter of the threads, between 2 and 4.
+#build_threads = 4
+
+# Threads that may be booked beyond the real ones, because no job uses its share all the time.
+# Default: an eighth of the threads.
+#spare_threads = 2
+
+# Percent of the GPU that may be booked. With 130 two heavy games do not fit, a light program beside one does.
+#gpu_load = 130
+
+# Jobs that usually take less than this many seconds never wait for CPU threads.
+#light_seconds = 15
+
+# The graphics card that is booked, by its name in /sys/class/drm. Default: the one with the most VRAM.
+#gpu = "card1"
+
+# What a job books that was never measured: GB RAM, CPU threads, GPU percent, GB VRAM.
+#[guess]
+#build = [3, 4, 0, 0]
+#test = [2.5, 4, 0, 0]
+#game = [4, 6, 60, 3]
+#gpu = [8, 2, 100, 8]
+#emulator = [4, 2, 10, 0.5]
+
+# Programs the hook does not know. `pattern` is a regular expression that is searched in
+# "directory command arguments"; `kind` is build, test, game, gpu or emulator.
+#[[commands]]
+#pattern = "my-simulator"
+#kind = "gpu"
+#
+#[[commands]]
+#pattern = "/work/render-farm .*\\brender\\.py\\b"
+#kind = "gpu"
