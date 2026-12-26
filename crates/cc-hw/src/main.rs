@@ -103,6 +103,13 @@ enum Command {
 }
 
 fn main() -> ExitCode {
+    // The hook runs before every shell command of every session: it starts without the
+    // command line parser, and it always succeeds.
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() == Some("hook") {
+        cc_hw_core::hook::run(args.next().and_then(|s| s.parse().ok()).unwrap_or(0));
+        return ExitCode::SUCCESS;
+    }
     let cli = Cli::parse();
     match cli.command.unwrap_or(Command::Status) {
         Command::Completions { shell } => {
@@ -110,6 +117,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Command::Doctor => doctor(),
+        Command::Classify { command, cwd } => classify(&command, cwd),
         // The hook never stands in the way of a session, whatever happens.
         Command::Hook { .. } => ExitCode::SUCCESS,
         _ => {
@@ -134,4 +142,35 @@ fn doctor() -> ExitCode {
         println!("{mark}  {}", check.text);
     }
     if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
+}
+
+/// What the hook makes of a command: one line for every heavy program it starts, the one it
+/// is booked as first.
+fn classify(command: &str, cwd: Option<PathBuf>) -> ExitCode {
+    use cc_hw_core::classify;
+    let paths = cc_hw_core::paths::Paths::new();
+    let cwd = cwd.or_else(|| std::env::current_dir().ok()).unwrap_or_default();
+    let (file, problems) = cc_hw_core::config::File::load(&paths.config);
+    for problem in problems {
+        eprintln!("cc-hw: config: {problem}");
+    }
+    if classify::forced(command) {
+        println!("not checked: HW_FORCE=1");
+        return ExitCode::SUCCESS;
+    }
+    let found = classify::classify(command, &cwd.to_string_lossy(), &file.rules());
+    let Some(booked) = classify::pick(found.clone()) else {
+        println!("no job");
+        return ExitCode::SUCCESS;
+    };
+    let mut shown: Vec<&classify::Found> = vec![&booked];
+    for job in &found {
+        if !shown.contains(&job) {
+            shown.push(job);
+        }
+    }
+    for job in shown {
+        println!("{}\t{}\t{}\t{}", job.kind.name(), job.key, job.label, job.outside.as_deref().unwrap_or("-"));
+    }
+    ExitCode::SUCCESS
 }

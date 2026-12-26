@@ -5,11 +5,14 @@
 //! VRAM, as much as its last runs took. Jobs of all sessions run side by side while the bookings
 //! fit; what does not fit waits.
 
+pub mod classify;
 pub mod config;
 pub mod doctor;
 pub mod gpu;
+pub mod hook;
 pub mod machine;
 pub mod paths;
+pub mod shell;
 pub mod util;
 
 use serde::{Deserialize, Serialize};
