@@ -66,6 +66,8 @@ dependencies = [
  "cc-hw-core",
  "clap",
  "clap_complete",
+ "libc",
+ "serde_json",
 ]
 
 [[package]]

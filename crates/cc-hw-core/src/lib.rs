@@ -10,6 +10,7 @@ pub mod commands;
 pub mod config;
 pub mod decide;
 pub mod doctor;
+pub mod follow;
 pub mod gpu;
 pub mod history;
 pub mod hook;

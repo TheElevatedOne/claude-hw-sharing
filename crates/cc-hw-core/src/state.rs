@@ -71,6 +71,9 @@ pub struct Job {
     pub seen: Option<Take>,
     /// The CPU threads it may use; none means all.
     pub cpus: Option<Vec<usize>>,
+    /// The CPU threads the hook left to the session, so that the shell of this job is born with
+    /// its share. The follower gives the session all threads back.
+    pub narrowed: Option<Vec<usize>>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }

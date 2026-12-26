@@ -229,7 +229,12 @@ fn start(rt: &Rt, req: &mut Job, live: &BTreeMap<String, Session>, deadline: Ins
     job.pid = None;
     st.jobs.push(job.clone());
     st.divide(&ctx);
-    let job = st.jobs.iter().find(|j| j.id == job.id).cloned().unwrap_or(job);
+    if let Some(booked) = st.jobs.iter_mut().find(|j| j.id == job.id) {
+        if booked.outside.is_none() {
+            booked.narrowed = booked.cpus.clone();
+        }
+        job = booked.clone();
+    }
     let mut context = Vec::new();
     if let Some(cpus) = &job.cpus {
         context.push(format!(

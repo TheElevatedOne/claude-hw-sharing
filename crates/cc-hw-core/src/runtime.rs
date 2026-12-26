@@ -134,7 +134,7 @@ impl Rt {
         st.jobs = kept;
         for job in gone.iter().filter(|j| j.is(Phase::Granted)) {
             // Its command never started. The session was narrowed for it and must not stay so.
-            if let Some(cpus) = &job.cpus {
+            if let Some(cpus) = &job.narrowed {
                 if proc::started(job.session_pid).is_some() {
                     let pid = job.session_pid;
                     proc::pin(&|| vec![pid], &all, &cpus.iter().copied().collect());
@@ -156,6 +156,11 @@ impl Rt {
         if st.more.as_ref().is_some_and(|m| m.granted && (m.until < now || proc::started(m.session_pid).is_none())) {
             st.more = None;
         }
+        self.settle_cap(st);
+    }
+
+    /// Sets the cap back to the usual one when nobody has more and the jobs fit below it again.
+    pub fn settle_cap(&self, st: &State) {
         if !st.more.as_ref().is_some_and(|m| m.granted) {
             if let (Some(slice), Some(cap)) = (&self.slice, self.cap_now()) {
                 if cap > self.limits.jobs_gb + 0.1 && proc::taken(slice) < self.limits.jobs_gb - 2.0 {

@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use cc_hw_core::{Kind, commands};
 use clap::{CommandFactory, Parser, Subcommand};
 
 #[derive(Parser)]
@@ -99,7 +100,7 @@ enum Command {
     Completions { shell: clap_complete::Shell },
     /// Stays with one job until it is over (started by the hook)
     #[command(hide = true)]
-    Follow { id: String },
+    Follow { id: String, want: String },
 }
 
 fn main() -> ExitCode {
@@ -118,6 +119,35 @@ fn main() -> ExitCode {
         }
         Command::Doctor => doctor(),
         Command::Status => report(cc_hw_core::commands::status(&rt())),
+        Command::Wait => outcome(commands::wait(&rt())),
+        Command::Quiet { minutes, what } => outcome(commands::claim(&rt(), Kind::Quiet, minutes, &what.join(" "), None)),
+        Command::Claim { kind, minutes, mut what } => {
+            let Some(kind) = Kind::parse(&kind).filter(|k| *k != Kind::Quiet) else {
+                eprintln!("cc-hw: `{kind}` is no kind of job; use build, test, game, gpu or emulator");
+                return ExitCode::from(2);
+            };
+            // A last word such as `8G` is the RAM it takes.
+            let ram = if what.len() > 1 { what.last().and_then(|w| gigabytes(w, true)) } else { None };
+            if ram.is_some() {
+                what.pop();
+            }
+            outcome(commands::claim(&rt(), kind, minutes, &what.join(" "), ram))
+        }
+        Command::More { gb, minutes, why } => match gigabytes(&gb, false) {
+            Some(gb) => outcome(commands::more(&rt(), gb, minutes, &why.join(" "))),
+            None => {
+                eprintln!("cc-hw: `{gb}` is no amount of RAM; write it like 20 or 20G");
+                ExitCode::from(2)
+            }
+        },
+        Command::Done { what } => outcome(commands::done(&rt(), what.is_some())),
+        Command::Follow { id, want } => {
+            let rt = rt();
+            if let Err(err) = cc_hw_core::follow::run(&rt, &id, &want) {
+                cc_hw_core::hook::log(&rt.paths, &format!("follower of {id}: {err:#}"));
+            }
+            ExitCode::SUCCESS
+        }
         Command::Classify { command, cwd } => classify(&command, cwd),
         // The hook never stands in the way of a session, whatever happens.
         Command::Hook { .. } => ExitCode::SUCCESS,
@@ -186,6 +216,29 @@ fn report(result: anyhow::Result<String>) -> ExitCode {
         Ok(text) => {
             println!("{text}");
             ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("cc-hw: {err:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// `8G`, `8GB`, `7.5G` as GB; with `unit_needed` a plain number is no amount.
+fn gigabytes(text: &str, unit_needed: bool) -> Option<f64> {
+    let number = text.trim_end_matches(['B', 'b']).trim_end_matches(['G', 'g']);
+    if unit_needed && number.len() == text.len() {
+        return None;
+    }
+    number.parse::<f64>().ok().filter(|gb| gb.is_finite() && *gb > 0.0)
+}
+
+/// Prints what a command has to say; it fails when it could not do what was asked.
+fn outcome(result: anyhow::Result<commands::Outcome>) -> ExitCode {
+    match result {
+        Ok(outcome) => {
+            println!("{}", outcome.text);
+            if outcome.ok { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
         Err(err) => {
             eprintln!("cc-hw: {err:#}");

@@ -12,3 +12,7 @@ cc-hw-core.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 clap_complete.workspace = true
+
+[dev-dependencies]
+libc.workspace = true
+serde_json.workspace = true
