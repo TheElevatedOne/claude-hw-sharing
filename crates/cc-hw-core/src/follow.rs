@@ -18,9 +18,9 @@ use crate::text::ME;
 use crate::util::{field, now, read};
 use crate::{Take, proc, systemd};
 
-/// Claude Code puts the text of a command into the environment of its shell. This is not
-/// documented and may change; it is read here and nowhere else. Without it the command line
-/// of the shell is compared, which holds the same text.
+/// Some versions of Claude Code put the text of a command into the environment of its shell.
+/// This is not documented; it is read here and nowhere else. Without it the command line of
+/// the shell is compared, which holds the same text.
 pub const COMMAND_TEXT: &str = "__CLAUDE_CC_COMMAND_TEXT=";
 
 /// The id of the session, which Claude Code gives to everything it starts.
@@ -121,13 +121,29 @@ impl Follower<'_> {
         }
     }
 
-    /// Whether a process carries the command of this job in its environment, and not as the
-    /// same command of another session.
-    fn started_by_the_command(&self, pid: i32) -> bool {
+    /// Whether a process that is not below the shell belongs to this job. With the text of the
+    /// command in its environment it does. Without it (Claude Code does not always set it) it
+    /// does when it was started by this session and has left it: a program that detached.
+    fn belongs_to_the_job(&self, pid: i32) -> bool {
         let environment = read(format!("/proc/{pid}/environ"));
-        let Some((_, text)) = environment.split_once(COMMAND_TEXT) else { return false };
         let session = environment.split('\0').find_map(|variable| variable.strip_prefix(SESSION_ID));
-        session.is_none_or(|sid| sid == self.job.sid) && squash(text).contains(self.want)
+        if let Some((_, text)) = environment.split_once(COMMAND_TEXT) {
+            return session.is_none_or(|sid| sid == self.job.sid) && !self.want.is_empty() && squash(text).contains(self.want);
+        }
+        // The followers of the session's jobs have left it as well; they are no part of a job.
+        let own = std::fs::read_link(format!("/proc/{pid}/exe")).ok().is_some_and(|exe| std::env::current_exe().is_ok_and(|me| me == exe));
+        session == Some(self.job.sid.as_str()) && !own && !self.below_the_session(pid)
+    }
+
+    fn below_the_session(&self, mut pid: i32) -> bool {
+        for _ in 0..64 {
+            match proc::parent(pid) {
+                Some(parent) if parent == self.job.session_pid => return true,
+                Some(parent) if parent > 1 => pid = parent,
+                _ => return false,
+            }
+        }
+        false
     }
 
     /// Moves into the scope what the shell started before it was there, and what left the
@@ -138,9 +154,9 @@ impl Follower<'_> {
             self.family.extend(pids);
             return;
         };
-        if !self.want.is_empty() && !self.origin.is_empty() {
+        if !self.origin.is_empty() {
             for pid in proc::members(&self.origin) {
-                if proc::started(pid).unwrap_or(0) >= self.born && self.started_by_the_command(pid) {
+                if proc::started(pid).unwrap_or(0) >= self.born && self.belongs_to_the_job(pid) {
                     pids.insert(pid);
                 }
             }

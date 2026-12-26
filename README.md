@@ -275,8 +275,8 @@ questions between sessions work. There is no RAM cap, RAM is not measured, and n
 - Developed and tested on one computer: Arch Linux, an AMD CPU with 16 threads, an AMD GPU. NVIDIA and Intel GPUs
   and CPUs with fast and slow cores were only tested with made-up `/sys` files and a stand-in NVML library.
 - One GPU is booked. A second card is not used for sharing.
-- Two things Claude Code does not document are used: the text of a command in the environment of its shell, and
-  the list of live sessions in its config directory. `cc-hw doctor` warns when the list looks different.
+- `cc-hw` relies on two things Claude Code does not document: the list of live sessions in its config directory,
+  and the way it starts the shell of a command. `cc-hw doctor` warns when the list looks different.
 - Sessions can only ask each other when Claude Code lets them send messages. A session that bypasses permission
   prompts and one that does not are not told to ask each other; they wait.
 - A session can skip the check with `HW_FORCE=1`. `cc-hw` is for sessions that cooperate, not a sandbox.

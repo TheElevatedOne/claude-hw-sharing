@@ -16,9 +16,14 @@ use serde_json::{Value, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_cc-hw");
 
-/// A shell that starts every line it reads as a command of its own, with the text of the
-/// command in the environment, and prints the pid.
-const SESSION: &str = r#"while IFS= read -r cmd; do __CLAUDE_CC_COMMAND_TEXT="$cmd" bash -c "$cmd" </dev/null >/dev/null 2>&1 & echo $!; done"#;
+/// A shell that starts every line it reads as a command of its own, and prints the pid. The
+/// command is started as Claude Code does it: evaluated by a shell that stays, with the text in
+/// the command line of that shell. With TEXT_IN_ENV the text is in the environment of the
+/// command instead, as some versions of Claude Code have it.
+const SESSION: &str = r#"while IFS= read -r cmd; do
+if [ -n "$TEXT_IN_ENV" ]; then __CLAUDE_CC_COMMAND_TEXT="$cmd" bash -c "$cmd" </dev/null >/dev/null 2>&1 &
+else bash -c "true && eval '$cmd' </dev/null && true" </dev/null >/dev/null 2>&1 & fi
+echo $!; done"#;
 
 struct Session {
     child: Child,
@@ -59,11 +64,12 @@ fn threads_of(pid: i32) -> BTreeSet<usize> {
 
 impl World {
     fn new(name: &str) -> World {
-        World::with(name, &[("A", false), ("B", false), ("C", false)], true)
+        World::with(name, &[("A", false), ("B", false), ("C", false)], true, false)
     }
 
     /// `sessions`: (name, runs without permission prompts). `cgroups`: jobs get scopes of their own.
-    fn with(name: &str, sessions: &[(&str, bool)], cgroups: bool) -> World {
+    /// `text_in_env`: see `SESSION`.
+    fn with(name: &str, sessions: &[(&str, bool)], cgroups: bool, text_in_env: bool) -> World {
         let cpu = cc_hw_core::machine::cpu(Path::new("/sys"));
         // The test may run with a part of the CPU threads; the sessions it starts have all, as real ones.
         // SAFETY: gettid has no arguments.
@@ -104,7 +110,7 @@ impl World {
             if *bypass {
                 command.arg("--dangerously-skip-permissions");
             }
-            let mut child = command.current_dir(&cwd).env("CLAUDE_CODE_SESSION_ID", name).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+            let mut child = command.current_dir(&cwd).env("CLAUDE_CODE_SESSION_ID", name).env("TEXT_IN_ENV", if text_in_env { "1" } else { "" }).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
             let pid = child.id() as i32;
             let (stdin, stdout) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
             let list = json!({ "pid": pid, "procStart": proc::started(pid).unwrap().to_string(), "sessionId": name, "name": name, "cwd": cwd, "status": "busy" });
@@ -465,22 +471,42 @@ fn game() {
 #[test]
 #[ignore = "needs a systemd user session; run with `make e2e`"]
 fn detached() {
-    let mut w = World::new("detached");
-    // The program leaves the shell at once, before the follower can have found the shell.
-    w.write("A", "game.sh", "#!/bin/bash\n(setsid sleep 6 & echo $! > pid.txt)\n[ \"$1\" = x ] && gamescope true\nsleep 2\n");
-    let (a, _) = w.call("A", "bash game.sh", 0);
-    sleep(1.5);
-    let sleeper: i32 = w.read("A", "pid.txt").parse().unwrap();
-    assert!(alive(sleeper) && !proc::tree(a.unwrap()).contains(&sleeper), "it is not below the shell");
-    let scope = w.jobs().first().and_then(|j| j["scope"].as_str().map(str::to_string)).unwrap_or_default();
-    assert!(!scope.is_empty() && proc::cgroup(sleeper).ends_with(&format!("{}/{scope}", w.slice)), "a detached program lands in the scope: {}", proc::cgroup(sleeper));
-    wait(a.unwrap(), 10);
-    sleep(1.0);
-    assert_eq!(w.jobs().len(), 1, "the game goes on after its command ended");
-    wait(sleeper, 10);
-    w.settle(8);
-    assert!(w.jobs().is_empty());
-    assert_eq!(w.errors(), "");
+    // With and without the text of the command in the environment.
+    for text_in_env in [false, true] {
+        let mut w = World::with(if text_in_env { "detachedenv" } else { "detached" }, &[("A", false), ("B", false)], true, text_in_env);
+        // The program leaves the shell at once, before the follower can have found the shell.
+        w.write("A", "game.sh", "#!/bin/bash\n(setsid sleep 6 & echo $! > pid.txt)\n[ \"$1\" = x ] && gamescope true\nsleep 2\n");
+        // Another session does the same with the same command at the same time.
+        w.write("B", "game.sh", "#!/bin/bash\n(setsid sleep 6 & echo $! > pid.txt)\n[ \"$1\" = x ] && gamescope true\nsleep 2\n");
+        w.remember(json!({
+            "a|game.sh": { "seconds": [8], "ram": [1.0], "cpu": [1], "gpu": [5], "vram": [0.1] },
+            "b|game.sh": { "seconds": [8], "ram": [1.0], "cpu": [1], "gpu": [5], "vram": [0.1] },
+        }));
+        let (a, _) = w.call("A", "bash game.sh", 0);
+        let (b, text) = w.call("B", "bash game.sh", 0);
+        assert!(b.is_some(), "two light games fit: {text}");
+        sleep(1.5);
+        let scope_of = |session: &str| w.jobs().iter().find(|j| j["sid"] == session).and_then(|j| j["scope"].as_str().map(str::to_string)).unwrap_or_default();
+        for (session, shell) in [("A", a.unwrap()), ("B", b.unwrap())] {
+            let sleeper: i32 = w.read(session, "pid.txt").parse().unwrap();
+            assert!(alive(sleeper) && !proc::tree(shell).contains(&sleeper), "it is not below the shell");
+            let scope = scope_of(session);
+            assert!(!scope.is_empty() && proc::cgroup(sleeper).ends_with(&format!("{}/{scope}", w.slice)), "a detached program lands in the scope of its own job ({session}, text in env: {text_in_env}): {}", proc::cgroup(sleeper));
+        }
+        let sleeper: i32 = w.read("A", "pid.txt").parse().unwrap();
+        wait(a.unwrap(), 10);
+        sleep(1.0);
+        assert_eq!(w.jobs().len(), 2, "the games go on after their commands ended");
+        wait(sleeper, 10);
+        w.settle(8);
+        for job in w.jobs() {
+            let scope = w.slice_dir().join(job["scope"].as_str().unwrap_or(""));
+            let members: Vec<String> = proc::members(&scope).into_iter().map(|pid| format!("{pid} {}", proc::program(pid))).collect();
+            w.note(format!("left ({text_in_env}): {} {} since {} members {members:?}", job["sid"], job["what"], job["since"]));
+        }
+        assert!(w.jobs().is_empty());
+        assert_eq!(w.errors(), "");
+    }
 }
 
 #[test]
@@ -574,7 +600,7 @@ fn an_error_in_the_hook_never_stops_a_session() {
 #[test]
 #[ignore = "needs a systemd user session; run with `make e2e`"]
 fn questions_and_answers() {
-    let mut w = World::with("ask", &[("A", false), ("B", false), ("C", true)], true);
+    let mut w = World::with("ask", &[("A", false), ("B", false), ("C", true)], true, false);
     w.makefile("B", &["sleep 1"]);
     let (said, ok) = w.run("A", &["quiet", "5", "frame", "times"]);
     assert!(ok && said.starts_with("HW: quiet until"), "{said}");
@@ -698,7 +724,7 @@ fn more_ram_for_a_session_that_runs_alone() {
 #[test]
 #[ignore = "run with `make e2e`"]
 fn bookings_only_without_cgroups() {
-    let mut w = World::with("plain", &[("A", false), ("B", false), ("C", false)], false);
+    let mut w = World::with("plain", &[("A", false), ("B", false), ("C", false)], false, false);
     let all = w.threads;
     let status = w.run("A", &["status"]).0;
     assert!(status.lines().next().unwrap_or("").contains("no RAM cap"), "{status}");
