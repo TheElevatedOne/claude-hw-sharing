@@ -2,15 +2,15 @@
 
 pkgname=cc-hw-git
 _pkgname=cc-hw
-pkgver=0.1.0
+pkgver=0.1.0_r0_gb550d58
 pkgrel=1
 pkgdesc='Books RAM, CPU threads and GPU for the jobs of several Claude Code sessions on one computer (git version)'
 arch=('x86_64' 'aarch64')
 url='https://github.com/TheElevatedOne/claude-hw-sharing'
 license=('GPL-3.0-or-later')
 depends=(
-  'gcc-libs'
   'glibc'
+  'libgcc'
 )
 makedepends=('cargo' 'git')
 optdepends=(
