@@ -1,6 +1,6 @@
 # cc-hw
 
-![Static Badge](https://img.shields.io/badge/CLAUDE-VIBECODED?style=for-the-badge&logo=claude&label=VIBECODED&labelColor=%23333333&color=%23de7356)
+![Static Badge](https://img.shields.io/badge/CLAUDE-VIBECODED?style=for-the-badge&logo=claude&label=VIBECODED&labelColor=%23333333&color=%23de7356) [![AUR Version](https://img.shields.io/aur/version/cc-hw-bin?style=for-the-badge&logo=archlinux)](https://aur.archlinux.org/packages/cc-hw-bin) [![AUR Version](https://img.shields.io/aur/version/cc-hw-git?style=for-the-badge&logo=archlinux)](https://aur.archlinux.org/packages/cc-hw-git)
 
 Several [Claude Code][claude-code] sessions on one Linux computer share its RAM, CPU threads and GPU. `cc-hw` books
 every build, test, game, emulator and GPU job a session starts. Jobs of different sessions run side by side while
@@ -86,6 +86,25 @@ ok    plugin cc-hw@claude-hw-sharing 0.1.0 is installed and enabled
 There are two parts: the program `cc-hw`, and the plugin that makes Claude Code call it.
 
 ### The program
+
+On Arch Linux, from the AUR:
+
+| Package | Installs |
+| --- | --- |
+| [cc-hw-bin](https://aur.archlinux.org/packages/cc-hw-bin) | The binary of the latest release |
+| [cc-hw-git](https://aur.archlinux.org/packages/cc-hw-git) | A build of the current `main` branch |
+
+```sh
+yay -S cc-hw-bin
+```
+
+The [releases](https://github.com/TheElevatedOne/claude-hw-sharing/releases) have an x86_64 Linux tarball laid out
+like `/usr`, built on Arch Linux:
+
+```sh
+tar xf cc-hw-0.1.0-linux-x86_64.tar.gz
+sudo cp -a cc-hw-0.1.0-linux-x86_64/bin cc-hw-0.1.0-linux-x86_64/share /usr/local/
+```
 
 With cargo:
 
