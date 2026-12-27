@@ -19,7 +19,7 @@ optdepends=(
 )
 provides=("$_pkgname=$pkgver")
 conflicts=("$_pkgname")
-# Built and stripped on Arch Linux by the upstream release workflow. Tags have no "v".
+# Built and stripped by the upstream release workflow. Tags have no "v".
 options=('!debug' '!strip')
 source=("$_pkgname-$pkgver-linux-x86_64.tar.gz::$url/releases/download/$pkgver/$_pkgname-$pkgver-linux-x86_64.tar.gz")
 sha256sums=('5a6ca3474cccc24ba9a5fd9738e84241ba3cd918c676aed0bbe698bc87d9de44')

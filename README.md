@@ -99,7 +99,8 @@ yay -S cc-hw-bin
 ```
 
 The [releases](https://github.com/TheElevatedOne/claude-hw-sharing/releases) have an x86_64 Linux tarball laid out
-like `/usr`, built on Arch Linux:
+like `/usr`. The one of 0.1.0 needs glibc 2.39 (Arch Linux, Fedora 40, Ubuntu 24.04); for older systems take the file
+with `glibc2.28` in its name. Later releases run with glibc 2.28 and newer:
 
 ```sh
 tar xf cc-hw-0.1.0-linux-x86_64.tar.gz
